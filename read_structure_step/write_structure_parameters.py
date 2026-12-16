@@ -108,6 +108,41 @@ class WriteStructureParameters(seamm.Parameters):
                 "Other attributes to add to the 'comment' line in the xyz file."
             ),
         },
+        "model": {
+            "default": "most recent",
+            "kind": "string",
+            "default_units": "",
+            "enumeration": ("most recent",),
+            "format_string": "s",
+            "description": "Energy and forces from:",
+            "help_text": (
+                "The code and model whose energy, forces and stress to write, e.g. "
+                "'ORCA#DFT@B3LYP/def2-SVP', or the model alone. They always come "
+                "from one model; 'most recent' is the model of the energy stored "
+                "last."
+            ),
+        },
+        "energy property": {
+            "default": "default",
+            "kind": "string",
+            "default_units": "",
+            "enumeration": (
+                "default",
+                "DfE0",
+                "enthalpy of formation",
+                "potential energy",
+                "E",
+                "total energy",
+                "energy",
+            ),
+            "format_string": "s",
+            "description": "Energy to write:",
+            "help_text": (
+                "The kind of energy to write as REF_energy. 'default' is the first "
+                "stored of DfE0, enthalpy of formation, potential energy, E, total "
+                "energy and energy."
+            ),
+        },
         "remove hydrogens": {
             "default": "no",
             "kind": "enum",
