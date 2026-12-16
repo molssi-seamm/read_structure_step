@@ -103,6 +103,23 @@ class WriteStructure(seamm.Node):
                 f"more than {n_per_file} structures each."
             )
 
+        model = P.get("model", "most recent")
+        energy = P.get("energy property", "default")
+        if model not in ("", "most recent"):
+            text += (
+                f" In formats with reference data, such as extended XYZ, the energy, "
+                f"forces and stress will be those from {model}"
+            )
+            if energy not in ("", "default"):
+                text += f", with the {energy} as the energy."
+            else:
+                text += "."
+        elif energy not in ("", "default"):
+            text += (
+                " In formats with reference data, such as extended XYZ, the energy "
+                f"will be the {energy}."
+            )
+
         text = textwrap.fill(text, initial_indent=4 * " ", subsequent_indent=4 * " ")
         return self.header + "\n" + text
 
@@ -228,6 +245,8 @@ class WriteStructure(seamm.Node):
                 bibliography=self._bibliography,
                 append=P["append"],
                 extra_attributes=P["extra attributes"],
+                model=P["model"],
+                energy_property=P["energy property"],
             )
         else:
             n_per_file = int(n_per_file)
@@ -253,6 +272,9 @@ class WriteStructure(seamm.Node):
                     references=self.references,
                     bibliography=self._bibliography,
                     append=P["append"],
+                    extra_attributes=P["extra attributes"],
+                    model=P["model"],
+                    energy_property=P["energy property"],
                 )
 
         # Finish the output

@@ -3,12 +3,14 @@ The reader/write for the ASE extended XYZ files, .extxyz
 """
 
 import bz2
+import collections
 import gzip
 import logging
 from pathlib import Path
 import shlex
 import time
 
+from molsystem import REFERENCE_ENERGIES
 import numpy as np
 
 from ..registries import register_format_checker
@@ -33,6 +35,7 @@ set_format_metadata(
     add_hydrogens=False,
     append=True,
     extra_attributes=True,
+    reference_data=True,
 )
 
 
@@ -564,6 +567,34 @@ def _latest_property(properties, pattern):
     return matches[-1]
 
 
+def _reference(configuration, model, kinds):
+    """The energy, gradients and stress to write, all from one model.
+
+    The first of ``kinds`` that the configuration has (for ``model``, if given)
+    is the energy. One without units cannot be converted, and writing it
+    unconverted would put an unknown scale in a reference-data file, so it is
+    passed over with a warning.
+
+    Returns the dict from molsystem's ``properties.reference()``.
+    """
+    properties = configuration.properties
+    for kind in kinds:
+        reference = properties.reference(model=model, energy=kind)
+        key = reference["energy"]
+        if key is None:
+            continue
+        units = properties.units(key)
+        if units is None or units == "":
+            logger.warning(
+                f"Not writing REF_energy from '{key}': the property carries no "
+                "units, so it cannot be converted to eV."
+            )
+            continue
+        return reference
+    # No energy: the gradients of the model, or the latest, if any
+    return properties.reference(model=model, energy="")
+
+
 def quoted(value):
     """A value for the comment line of an extended XYZ file: in double quotes, with
     any backslash or double quote in it escaped, so that a value with spaces, '=' or
@@ -585,6 +616,8 @@ def write_extxyz(
     bibliography=None,
     append=False,
     extra_attributes="",
+    model=None,
+    energy_property=None,
     **kwargs,
 ):
     """Write to .extxyz files.
@@ -618,7 +651,30 @@ def write_extxyz(
     extra_attributes : str
         Extra attributes of the configuration as a string with key="value" ...
         Where quotes are needed if the value contains blanks.
+
+    model : str, optional
+        The code and model whose energy, forces and stress to write, e.g.
+        'ORCA#DFT@B3LYP/def2-SVP', or the model alone. By default the model of the
+        energy stored last. The energy, forces and stress always come from one
+        model: see ``molsystem``'s ``properties.reference()``.
+
+    energy_property : str, optional
+        The kind of energy to write as REF_energy, e.g. 'total energy'. By default
+        the first stored of ``molsystem.REFERENCE_ENERGIES``.
     """
+    if model is not None and str(model).strip() in ("", "most recent"):
+        model = None
+    if energy_property is not None and str(energy_property).strip() in (
+        "",
+        "default",
+    ):
+        energy_property = None
+    if energy_property is None:
+        kinds = REFERENCE_ENERGIES
+    else:
+        kinds = (energy_property,)
+    choices = collections.Counter()  # (energy kind, model) -> number of structures
+    alternatives = set()  # the other models with the chosen kind of energy
 
     if isinstance(path, str):
         path = Path(path)
@@ -644,22 +700,28 @@ def write_extxyz(
             natoms = configuration.n_atoms
             text = [str(natoms)]
             header = "Properties=species:S:1:pos:R:3"
-            model = ""
+            model_written = ""
             has = set()
+
+            # The energy, gradients and stress, all from one model
+            reference = _reference(configuration, model, kinds)
+            if reference["model"]:
+                model_written = reference["model"]
 
             # Other columns for the atoms...
             have_gradients = "no"
-            if configuration.atoms.have_gradients:
-                # In the atom tables
+            if reference["gradients"] is not None:
+                header += ":REF_forces:R:3"
+                have_gradients = reference["gradients"]
+            elif (
+                configuration.atoms.have_gradients
+                and model is None
+                and reference["energy"] is None
+            ):
+                # In the atom tables, from whichever calculation set them. Not
+                # with an energy, whose model they may not be.
                 header += ":REF_forces:R:3"
                 have_gradients = "atoms"
-            else:
-                key = _latest_property(configuration.properties, "gradients*")
-                if key is not None:
-                    if "#" in key:
-                        model = key.split("#", maxsplit=1)[1]
-                    header += ":REF_forces:R:3"
-                    have_gradients = key
 
             have_velocities = "no"
             if configuration.atoms.have_velocities:
@@ -684,34 +746,18 @@ def write_extxyz(
             if have_charges:
                 header += ":charge:R:1"
 
-            # See if the energy exists as a property. May be "potential energy"
-            for prop in (
-                "DfE0*",
-                "enthalpy of formation*",
-                "potential energy*",
-                "E#*",
-                "total energy*",
-                "energy*",
-            ):
-                key = _latest_property(configuration.properties, prop)
-                if key is not None:
-                    units = configuration.properties.units(key)
-                    if units is None or units == "":
-                        # Without units the value cannot be converted, and
-                        # writing it unconverted would put an unknown scale in
-                        # a reference-data file. Say so and keep looking.
-                        logger.warning(
-                            f"Not writing REF_energy from '{key}': the property "
-                            "carries no units, so it cannot be converted to eV."
-                        )
-                        continue
-                    if "#" in key:
-                        model = key.split("#", maxsplit=1)[1]
-                    E = configuration.properties.get(key)[key]["value"]
-                    E *= Q_(units).m_as("eV")
-                    header += f" REF_energy={E:.5f}"
-                    has.add("REF_energy")
-                    break
+            key = reference["energy"]
+            if key is not None:
+                units = configuration.properties.units(key)
+                E = configuration.properties.get(key)[key]["value"]
+                E *= Q_(units).m_as("eV")
+                header += f" REF_energy={E:.5f}"
+                header += f" REF_energy_property={quoted(reference['energy kind'])}"
+                has.add("REF_energy")
+                choices[(reference["energy kind"], reference["model"])] += 1
+                alternatives.update(
+                    m for m in reference["models"] if m != reference["model"]
+                )
 
             if configuration.periodicity == 3:
                 header += ' pbc="T T T" Lattice="'
@@ -720,11 +766,9 @@ def write_extxyz(
                 header += " ".join(vectors)
                 header += '"'
 
-                # See if the stress exists as a property
-                key = _latest_property(configuration.properties, "stress*")
+                # The stress, from the same model as the energy and forces
+                key = reference["stress"]
                 if key is not None and configuration.properties.units(key):
-                    if "#" in key:
-                        model = key.split("#", maxsplit=1)[1]
                     stresses = configuration.properties.get(key)[key]["value"]
                     units = configuration.properties.units(key)
                     header += ' REF_stress="'
@@ -733,8 +777,8 @@ def write_extxyz(
                     header += " ".join(stresses)
                     header += '"'
 
-            if "model=" not in extra_attributes and model != "":
-                header += f" model={quoted(model)}"
+            if "model=" not in extra_attributes and model_written != "":
+                header += f" model={quoted(model_written)}"
 
             header += f" SEAMM/system_name={quoted(configuration.system.name)}"
             header += f" SEAMM/configuration_name={quoted(configuration.name)}"
@@ -838,6 +882,36 @@ def write_extxyz(
             f"    Wrote {structure_no} structures in {t1 - t0:.1f} seconds = "
             f"{rate:.2f} per second"
         )
+
+    # What was written as the reference energy, and from which model
+    if printer and structure_no > 0:
+        for (kind, which), n in sorted(choices.items(), key=lambda x: -x[1]):
+            printer(
+                f"    REF_energy is the {kind} of {which or 'no named model'} for "
+                f"{n} of the {structure_no} structures."
+            )
+        if alternatives and model is None:
+            printer(
+                "    The structures also have energies from "
+                + ", ".join(sorted(alternatives))
+                + ". The energy stored last was written; give the model to choose."
+            )
+
+    # A file of reference data without any energy or forces is likely a mistake,
+    # e.g. the calculation's energy or gradients were not stored as properties.
+    if structure_no > 0:
+        found = set().union(*(data for _, data in present))
+        missing = [x for x in ("REF_energy", "REF_forces") if x not in found]
+        if missing:
+            which = "" if model is None else f" for the model {model}"
+            text = (
+                f"Warning: none of the {structure_no} structures written to "
+                f"{path.name} has {' or '.join(missing)}{which}. Is the "
+                "calculation storing its energy and gradients as properties?"
+            )
+            logger.warning(text)
+            if printer:
+                printer("    " + text)
 
     # Structures without data that others in the file have, e.g. from a failed
     # calculation: written, but said loudly, since a training set may need it

@@ -98,6 +98,9 @@ class TkWriteStructure(seamm.TkNode):
             "extra_attributes" in metadata and metadata["extra_attributes"]
         ):
             keys.append("extra attributes")
+        if extension == "all" or metadata.get("reference_data", False):
+            keys.append("model")
+            keys.append("energy property")
         for item in keys:
             self[item].grid(row=row, column=0, columnspan=2, sticky=tk.EW)
             widgets.append(self[item])

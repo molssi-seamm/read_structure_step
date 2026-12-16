@@ -16,6 +16,8 @@ def write(
     bibliography=None,
     append=False,
     extra_attributes="",
+    model=None,
+    energy_property=None,
 ):
     """
     Calls the appropriate functions to parse the requested file.
@@ -50,6 +52,13 @@ def write(
         Extra attributes of the configuration as a string with key="value" ...
         Where quotes are needed if the value contains blanks.
 
+    model : str, optional
+        For formats with reference data (extxyz): the code and model whose energy,
+        forces and stress to write. By default the model of the energy stored last.
+
+    energy_property : str, optional
+        For formats with reference data (extxyz): the kind of energy to write.
+
     Returns
     -------
     The list of configurations created.
@@ -75,6 +84,11 @@ def write(
 
     writer = formats.registries.REGISTERED_WRITERS[extension]["function"]
 
+    # Only formats with reference data take the model and kind of energy
+    extra = {}
+    if formats.registries.get_format_metadata(extension)["reference_data"]:
+        extra = {"model": model, "energy_property": energy_property}
+
     writer(
         file_name,
         configurations,
@@ -85,4 +99,5 @@ def write(
         bibliography=bibliography,
         append=append,
         extra_attributes=extra_attributes,
+        **extra,
     )

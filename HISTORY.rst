@@ -1,6 +1,25 @@
 =======
 History
 =======
+2026.12.16 -- Extended XYZ: the energy, forces and stress always from one model
+    * REF_energy and REF_forces were chosen separately, each as the last of the
+      matching properties in the database's order: the property defined last, not
+      the value stored last. With two models on the same structures, the energy,
+      and separately the forces, could silently come from either. Now the energy is
+      the one stored last, and the forces and stress are from the same model; forces
+      from another model only are not written.
+    * The comment line now says which energy was written, e.g.
+      ``REF_energy_property="total energy"``, next to ``model=``: DfE0, when stored,
+      is preferred to the total energy. The job's output says the kind and model,
+      and which other models the structures have energies from.
+    * New options of Write Structure for extended XYZ: "Energy and forces from"
+      (a code and model, e.g. ORCA#DFT@B3LYP/def2-SVP, or a variable; by default the
+      most recent) and "Energy to write" (e.g. total energy).
+    * A file written with no REF_energy or no REF_forces at all is reported in the
+      job's output, since the energy or gradients were likely not stored.
+    * Splitting the output into several files now passes the extra attributes on.
+    * Needs molsystem 2026.12.16 (``properties.reference()``).
+
 2026.11.19.2 -- MOPAC files: blank lines of the geometry kept as "."
     * The verbatim geometry of a MOPAC file (``MOPAC geometry``) had empty lines, which
       a data item of an SDF file cannot hold; they are now written as ".", as in the

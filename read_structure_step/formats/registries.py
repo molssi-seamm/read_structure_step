@@ -37,6 +37,7 @@ default_metadata = {
     "add_hydrogens": False,
     "append": False,
     "extra_attributes": False,
+    "reference_data": False,
 }
 
 
