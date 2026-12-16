@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>read_structure_step.formats.extxyz.extxyz &#8212; SEAMM Read Structure Plug-in 2026.11.19.2 documentation</title>
+    <title>read_structure_step.formats.extxyz.extxyz &#8212; SEAMM Read Structure Plug-in 2026.12.16 documentation</title>
   
   
   
@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -34,10 +34,10 @@
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/custom.css?v=c224919a" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -47,7 +47,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../../../../_static/documentation_options.js?v=0dc32f73"></script>
+    <script src="../../../../_static/documentation_options.js?v=7f226844"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.11.19.2" />
+  <meta name="docsearch:version" content="2026.12.16" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -491,12 +491,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">bz2</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">gzip</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">shlex</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">molsystem</span><span class="w"> </span><span class="kn">import</span> <span class="n">REFERENCE_ENERGIES</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..registries</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_format_checker</span>
@@ -521,6 +523,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <span class="n">add_hydrogens</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">append</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">extra_attributes</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">reference_data</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span>
 
 
@@ -1052,6 +1055,34 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <span class="k">return</span> <span class="n">matches</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_reference</span><span class="p">(</span><span class="n">configuration</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">kinds</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The energy, gradients and stress to write, all from one model.</span>
+
+<span class="sd">    The first of ``kinds`` that the configuration has (for ``model``, if given)</span>
+<span class="sd">    is the energy. One without units cannot be converted, and writing it</span>
+<span class="sd">    unconverted would put an unknown scale in a reference-data file, so it is</span>
+<span class="sd">    passed over with a warning.</span>
+
+<span class="sd">    Returns the dict from molsystem's ``properties.reference()``.</span>
+<span class="sd">    """</span>
+    <span class="n">properties</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span>
+    <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">kinds</span><span class="p">:</span>
+        <span class="n">reference</span> <span class="o">=</span> <span class="n">properties</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">energy</span><span class="o">=</span><span class="n">kind</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">units</span> <span class="o">=</span> <span class="n">properties</span><span class="o">.</span><span class="n">units</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">units</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">units</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Not writing REF_energy from '</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">': the property carries no "</span>
+                <span class="s2">"units, so it cannot be converted to eV."</span>
+            <span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">return</span> <span class="n">reference</span>
+    <span class="c1"># No energy: the gradients of the model, or the latest, if any</span>
+    <span class="k">return</span> <span class="n">properties</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">energy</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="quoted">
 <a class="viewcode-back" href="../../../../api/read_structure_step.formats.extxyz.html#read_structure_step.formats.extxyz.extxyz.quoted">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">quoted</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
@@ -1076,6 +1107,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <span class="n">bibliography</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">append</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">extra_attributes</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">energy_property</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Write to .extxyz files.</span>
@@ -1109,7 +1142,30 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">    extra_attributes : str</span>
 <span class="sd">        Extra attributes of the configuration as a string with key="value" ...</span>
 <span class="sd">        Where quotes are needed if the value contains blanks.</span>
+
+<span class="sd">    model : str, optional</span>
+<span class="sd">        The code and model whose energy, forces and stress to write, e.g.</span>
+<span class="sd">        'ORCA#DFT@B3LYP/def2-SVP', or the model alone. By default the model of the</span>
+<span class="sd">        energy stored last. The energy, forces and stress always come from one</span>
+<span class="sd">        model: see ``molsystem``'s ``properties.reference()``.</span>
+
+<span class="sd">    energy_property : str, optional</span>
+<span class="sd">        The kind of energy to write as REF_energy, e.g. 'total energy'. By default</span>
+<span class="sd">        the first stored of ``molsystem.REFERENCE_ENERGIES``.</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"most recent"</span><span class="p">):</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">energy_property</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">energy_property</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="s2">""</span><span class="p">,</span>
+        <span class="s2">"default"</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="n">energy_property</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">energy_property</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kinds</span> <span class="o">=</span> <span class="n">REFERENCE_ENERGIES</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">kinds</span> <span class="o">=</span> <span class="p">(</span><span class="n">energy_property</span><span class="p">,)</span>
+    <span class="n">choices</span> <span class="o">=</span> <span class="n">collections</span><span class="o">.</span><span class="n">Counter</span><span class="p">()</span>  <span class="c1"># (energy kind, model) -&gt; number of structures</span>
+    <span class="n">alternatives</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>  <span class="c1"># the other models with the chosen kind of energy</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
@@ -1135,22 +1191,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             <span class="n">natoms</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">n_atoms</span>
             <span class="n">text</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">natoms</span><span class="p">)]</span>
             <span class="n">header</span> <span class="o">=</span> <span class="s2">"Properties=species:S:1:pos:R:3"</span>
-            <span class="n">model</span> <span class="o">=</span> <span class="s2">""</span>
+            <span class="n">model_written</span> <span class="o">=</span> <span class="s2">""</span>
             <span class="n">has</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+
+            <span class="c1"># The energy, gradients and stress, all from one model</span>
+            <span class="n">reference</span> <span class="o">=</span> <span class="n">_reference</span><span class="p">(</span><span class="n">configuration</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">kinds</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"model"</span><span class="p">]:</span>
+                <span class="n">model_written</span> <span class="o">=</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"model"</span><span class="p">]</span>
 
             <span class="c1"># Other columns for the atoms...</span>
             <span class="n">have_gradients</span> <span class="o">=</span> <span class="s2">"no"</span>
-            <span class="k">if</span> <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">have_gradients</span><span class="p">:</span>
-                <span class="c1"># In the atom tables</span>
+            <span class="k">if</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"gradients"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">header</span> <span class="o">+=</span> <span class="s2">":REF_forces:R:3"</span>
+                <span class="n">have_gradients</span> <span class="o">=</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"gradients"</span><span class="p">]</span>
+            <span class="k">elif</span> <span class="p">(</span>
+                <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">have_gradients</span>
+                <span class="ow">and</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="p">):</span>
+                <span class="c1"># In the atom tables, from whichever calculation set them. Not</span>
+                <span class="c1"># with an energy, whose model they may not be.</span>
                 <span class="n">header</span> <span class="o">+=</span> <span class="s2">":REF_forces:R:3"</span>
                 <span class="n">have_gradients</span> <span class="o">=</span> <span class="s2">"atoms"</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">key</span> <span class="o">=</span> <span class="n">_latest_property</span><span class="p">(</span><span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="p">,</span> <span class="s2">"gradients*"</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="s2">"#"</span> <span class="ow">in</span> <span class="n">key</span><span class="p">:</span>
-                        <span class="n">model</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-                    <span class="n">header</span> <span class="o">+=</span> <span class="s2">":REF_forces:R:3"</span>
-                    <span class="n">have_gradients</span> <span class="o">=</span> <span class="n">key</span>
 
             <span class="n">have_velocities</span> <span class="o">=</span> <span class="s2">"no"</span>
             <span class="k">if</span> <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">have_velocities</span><span class="p">:</span>
@@ -1175,34 +1237,18 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             <span class="k">if</span> <span class="n">have_charges</span><span class="p">:</span>
                 <span class="n">header</span> <span class="o">+=</span> <span class="s2">":charge:R:1"</span>
 
-            <span class="c1"># See if the energy exists as a property. May be "potential energy"</span>
-            <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="p">(</span>
-                <span class="s2">"DfE0*"</span><span class="p">,</span>
-                <span class="s2">"enthalpy of formation*"</span><span class="p">,</span>
-                <span class="s2">"potential energy*"</span><span class="p">,</span>
-                <span class="s2">"E#*"</span><span class="p">,</span>
-                <span class="s2">"total energy*"</span><span class="p">,</span>
-                <span class="s2">"energy*"</span><span class="p">,</span>
-            <span class="p">):</span>
-                <span class="n">key</span> <span class="o">=</span> <span class="n">_latest_property</span><span class="p">(</span><span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="p">,</span> <span class="n">prop</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">units</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">units</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">units</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">units</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
-                        <span class="c1"># Without units the value cannot be converted, and</span>
-                        <span class="c1"># writing it unconverted would put an unknown scale in</span>
-                        <span class="c1"># a reference-data file. Say so and keep looking.</span>
-                        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-                            <span class="sa">f</span><span class="s2">"Not writing REF_energy from '</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">': the property "</span>
-                            <span class="s2">"carries no units, so it cannot be converted to eV."</span>
-                        <span class="p">)</span>
-                        <span class="k">continue</span>
-                    <span class="k">if</span> <span class="s2">"#"</span> <span class="ow">in</span> <span class="n">key</span><span class="p">:</span>
-                        <span class="n">model</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-                    <span class="n">E</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)[</span><span class="n">key</span><span class="p">][</span><span class="s2">"value"</span><span class="p">]</span>
-                    <span class="n">E</span> <span class="o">*=</span> <span class="n">Q_</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="o">.</span><span class="n">m_as</span><span class="p">(</span><span class="s2">"eV"</span><span class="p">)</span>
-                    <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" REF_energy=</span><span class="si">{</span><span class="n">E</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">"</span>
-                    <span class="n">has</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"REF_energy"</span><span class="p">)</span>
-                    <span class="k">break</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">units</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">units</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+                <span class="n">E</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)[</span><span class="n">key</span><span class="p">][</span><span class="s2">"value"</span><span class="p">]</span>
+                <span class="n">E</span> <span class="o">*=</span> <span class="n">Q_</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="o">.</span><span class="n">m_as</span><span class="p">(</span><span class="s2">"eV"</span><span class="p">)</span>
+                <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" REF_energy=</span><span class="si">{</span><span class="n">E</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">"</span>
+                <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" REF_energy_property=</span><span class="si">{</span><span class="n">quoted</span><span class="p">(</span><span class="n">reference</span><span class="p">[</span><span class="s1">'energy kind'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+                <span class="n">has</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"REF_energy"</span><span class="p">)</span>
+                <span class="n">choices</span><span class="p">[(</span><span class="n">reference</span><span class="p">[</span><span class="s2">"energy kind"</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"model"</span><span class="p">])]</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">alternatives</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+                    <span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"models"</span><span class="p">]</span> <span class="k">if</span> <span class="n">m</span> <span class="o">!=</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"model"</span><span class="p">]</span>
+                <span class="p">)</span>
 
             <span class="k">if</span> <span class="n">configuration</span><span class="o">.</span><span class="n">periodicity</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
                 <span class="n">header</span> <span class="o">+=</span> <span class="s1">' pbc="T T T" Lattice="'</span>
@@ -1211,11 +1257,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 <span class="n">header</span> <span class="o">+=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span>
                 <span class="n">header</span> <span class="o">+=</span> <span class="s1">'"'</span>
 
-                <span class="c1"># See if the stress exists as a property</span>
-                <span class="n">key</span> <span class="o">=</span> <span class="n">_latest_property</span><span class="p">(</span><span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="p">,</span> <span class="s2">"stress*"</span><span class="p">)</span>
+                <span class="c1"># The stress, from the same model as the energy and forces</span>
+                <span class="n">key</span> <span class="o">=</span> <span class="n">reference</span><span class="p">[</span><span class="s2">"stress"</span><span class="p">]</span>
                 <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">units</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
-                    <span class="k">if</span> <span class="s2">"#"</span> <span class="ow">in</span> <span class="n">key</span><span class="p">:</span>
-                        <span class="n">model</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
                     <span class="n">stresses</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)[</span><span class="n">key</span><span class="p">][</span><span class="s2">"value"</span><span class="p">]</span>
                     <span class="n">units</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">units</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
                     <span class="n">header</span> <span class="o">+=</span> <span class="s1">' REF_stress="'</span>
@@ -1224,8 +1268,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                     <span class="n">header</span> <span class="o">+=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">stresses</span><span class="p">)</span>
                     <span class="n">header</span> <span class="o">+=</span> <span class="s1">'"'</span>
 
-            <span class="k">if</span> <span class="s2">"model="</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">extra_attributes</span> <span class="ow">and</span> <span class="n">model</span> <span class="o">!=</span> <span class="s2">""</span><span class="p">:</span>
-                <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" model=</span><span class="si">{</span><span class="n">quoted</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="s2">"model="</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">extra_attributes</span> <span class="ow">and</span> <span class="n">model_written</span> <span class="o">!=</span> <span class="s2">""</span><span class="p">:</span>
+                <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" model=</span><span class="si">{</span><span class="n">quoted</span><span class="p">(</span><span class="n">model_written</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
 
             <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" SEAMM/system_name=</span><span class="si">{</span><span class="n">quoted</span><span class="p">(</span><span class="n">configuration</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" SEAMM/configuration_name=</span><span class="si">{</span><span class="n">quoted</span><span class="p">(</span><span class="n">configuration</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
@@ -1330,6 +1374,36 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">rate</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> per second"</span>
         <span class="p">)</span>
 
+    <span class="c1"># What was written as the reference energy, and from which model</span>
+    <span class="k">if</span> <span class="n">printer</span> <span class="ow">and</span> <span class="n">structure_no</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">which</span><span class="p">),</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">choices</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="o">-</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">printer</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"    REF_energy is the </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">which</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'no named model'</span><span class="si">}</span><span class="s2"> for "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> of the </span><span class="si">{</span><span class="n">structure_no</span><span class="si">}</span><span class="s2"> structures."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">alternatives</span> <span class="ow">and</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">printer</span><span class="p">(</span>
+                <span class="s2">"    The structures also have energies from "</span>
+                <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">alternatives</span><span class="p">))</span>
+                <span class="o">+</span> <span class="s2">". The energy stored last was written; give the model to choose."</span>
+            <span class="p">)</span>
+
+    <span class="c1"># A file of reference data without any energy or forces is likely a mistake,</span>
+    <span class="c1"># e.g. the calculation's energy or gradients were not stored as properties.</span>
+    <span class="k">if</span> <span class="n">structure_no</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">data</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">present</span><span class="p">))</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"REF_energy"</span><span class="p">,</span> <span class="s2">"REF_forces"</span><span class="p">)</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">found</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="n">which</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">" for the model </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Warning: none of the </span><span class="si">{</span><span class="n">structure_no</span><span class="si">}</span><span class="s2"> structures written to "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> has </span><span class="si">{</span><span class="s1">' or '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}{</span><span class="n">which</span><span class="si">}</span><span class="s2">. Is the "</span>
+                <span class="s2">"calculation storing its energy and gradients as properties?"</span>
+            <span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">printer</span><span class="p">:</span>
+                <span class="n">printer</span><span class="p">(</span><span class="s2">"    "</span> <span class="o">+</span> <span class="n">text</span><span class="p">)</span>
+
     <span class="c1"># Structures without data that others in the file have, e.g. from a failed</span>
     <span class="c1"># calculation: written, but said loudly, since a training set may need it</span>
     <span class="n">found</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">data</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">present</span><span class="p">))</span>
@@ -1377,8 +1451,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1390,7 +1464,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
