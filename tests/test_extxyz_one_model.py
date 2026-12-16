@@ -132,3 +132,36 @@ def test_a_missing_model_is_reported(db, tmp_path):
     header, _ = _frame(path)
     assert "REF_energy" not in header
     assert "for the model xTB#GFN2" in "\n".join(lines)
+
+
+def test_a_database_with_the_other_model_defined_first(tmp_path):
+    """The VV10/D4 flowchart (TC 9558708): ORCA wB97M-V -> Write Structure ->
+    ORCA wB97M-D4 -> Write Structure on one configuration. With a database where
+    the D4 properties were already defined, the old writer took D4 for the first
+    file, which has only the V results."""
+    db = SystemDB(filename="file:extxyz_d4_first?mode=memory&cache=shared")
+    try:
+        for model in (D4, V):  # D4 defined first, as in a database used before
+            db.properties.add(f"total energy#{model}", units="E_h", noerror=True)
+            db.properties.add(
+                f"gradients#{model}", _type="json", units=FORCE_UNITS, noerror=True
+            )
+        earlier = _water(db, "earlier")
+        _store(earlier, D4, -70.0, 0.9)
+
+        configuration = _water(db)
+        _store(configuration, V, -76.0, 0.1)
+        first = tmp_path / "wb97m_v.extxyz"
+        write_extxyz(str(first), [configuration])
+        _store(configuration, D4, -76.5, 0.2)
+        second = tmp_path / "wb97m_d4.extxyz"
+        write_extxyz(str(second), [configuration])
+
+        header, atom = _frame(first)
+        assert f'model="{V}"' in header
+        assert float(atom[-1]) == pytest.approx(-0.1 * 27.211386, rel=1e-5)
+        header, atom = _frame(second)
+        assert f'model="{D4}"' in header
+        assert float(atom[-1]) == pytest.approx(-0.2 * 27.211386, rel=1e-5)
+    finally:
+        db.close()
