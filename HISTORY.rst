@@ -1,6 +1,13 @@
 =======
 History
 =======
+2026.12.20 -- job: references through SEAMM's shared code
+    * A ``job:`` file name is now resolved by SEAMM itself, the one place for such
+      references, rather than by code of this step's own. A file of another job
+      (``job://<n>/...``) that is archived in a loop's ``seamm_iterations.zip`` is
+      copied into this job and read from there. ``job:NAME`` names a file of this
+      job, as elsewhere in SEAMM. Needs seamm 2026.12.20.
+
 2026.12.16 -- Extended XYZ: the energy, forces and stress always from one model
     * REF_energy and REF_forces were chosen separately, each as the last of the
       matching properties in the database's order: the property defined last, not
