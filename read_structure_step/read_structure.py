@@ -254,6 +254,35 @@ class ReadStructure(seamm.Node):
         text = textwrap.fill(text, initial_indent=4 * " ", subsequent_indent=4 * " ")
         return self.header + "\n" + text
 
+    def _resolve_file(self, value):
+        """The path of the file to read.
+
+        A plain name is relative to the folder of the step's parent; an absolute
+        one, or one starting with "~", is used as is, or else is taken as relative
+        to the job. A ``job:`` reference is resolved by ``seamm.Node.file_path``,
+        the one place for them: ``job:NAME`` and ``job:///NAME`` are files of this
+        job, and ``job://<n>/NAME`` a file of job ``n`` -- copied into this job if
+        it is archived in a loop's ``seamm_iterations.zip``.
+        """
+        if isinstance(value, Path):
+            return value.expanduser().resolve()
+        filename = value.strip()
+        if filename.startswith("/") or filename.startswith("~"):
+            path = Path(filename).expanduser().resolve()
+            if not path.exists():
+                path = self.job_file(filename[1:])
+        elif filename[:4].lower() == "job:":
+            try:
+                path = self.file_path("job:" + filename[4:], read_only=True)
+            except ValueError as e:
+                raise RuntimeError(f"Read Structure: {e}")
+        else:
+            # Relative to the current working directory
+            path = Path(self.directory).parent / filename
+        if not path.exists():
+            raise RuntimeError(f"Read Structure: file {str(path)} does not exist.")
+        return path
+
     def run(self):
         """Run a Read Structure step."""
         next_node = super().run(printer)
@@ -262,43 +291,7 @@ class ReadStructure(seamm.Node):
         P = self.parameters.current_values_to_dict(
             context=seamm.flowchart_variables._data
         )
-        # Read relative to current working directory
-        wd = Path(self.directory).parent
-
-        # Check for tar files, potentially compressed
-        if isinstance(P["file"], Path):
-            path = P["file"].expanduser().resolve()
-        else:
-            filename = P["file"].strip()
-            if filename.startswith("/") or filename.startswith("~"):
-                path = Path(filename).expanduser().resolve()
-                if not path.exists():
-                    path = self.job_file(filename[1:])
-            elif filename.lower().startswith("job://"):
-                tmp = filename[6:]
-                if tmp[0] == "/":
-                    # Current job
-                    path = self.job_file(tmp[1:])
-                else:
-                    job_no, rest = tmp.split("/", 1)
-                    job_no = int(job_no)
-                    jobs_root = Path(self.flowchart.root_directory).parent.parent.parent
-                    if jobs_root.name != "Jobs":
-                        raise RuntimeError(
-                            f"Error find root for Job: {filename}: {jobs_root=}"
-                        )
-                    paths = [*jobs_root.glob(f"*/*/Job_{job_no:06d}")]
-                    if len(paths) == 0:
-                        raise RuntimeError(f"Could not find job '{job_no}'.")
-                    elif len(paths) == 1:
-                        path = paths[0] / rest
-                    else:
-                        paths = "/n/t'" + "',\n\t'".join(paths) + "'"
-                        raise RuntimeError(f"Found multiple jobs {job_no}: {paths}")
-            else:
-                path = wd / filename
-            if not path.exists():
-                raise RuntimeError(f"Read Structure: file {str(path)} does not exist.")
+        path = self._resolve_file(P["file"])
 
         extensions = path.suffixes
         if ".tar" in extensions or ".tgz" in extensions:
