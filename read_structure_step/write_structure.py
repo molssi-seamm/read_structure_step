@@ -123,6 +123,19 @@ class WriteStructure(seamm.Node):
         text = textwrap.fill(text, initial_indent=4 * " ", subsequent_indent=4 * " ")
         return self.header + "\n" + text
 
+    def _output_path(self, filename):
+        """The path of the file to write.
+
+        A plain name is in the folder that holds this step's, e.g. that of the
+        iteration in a loop. ``/NAME`` and ``job:NAME`` are at the top of this job.
+        ``job://<n>/NAME`` is an error: a job cannot write in another job.
+        """
+        if filename.startswith("/"):
+            return self.job_path / filename[1:]
+        if filename[:4].lower() == "job:":
+            return self.file_path("job:" + filename[4:])
+        return Path(self.directory).parent / filename
+
     @staticmethod
     def _target_files(path, n_per_file, n_configurations):
         """The files that will be written, as run() names them."""
@@ -188,15 +201,8 @@ class WriteStructure(seamm.Node):
             context=seamm.flowchart_variables._data
         )
 
-        # Save relative to current working directory
-        wd = Path(self.directory).parent
-
         # What type of file?
-        filename = P["file"].strip()
-        if filename.startswith("/"):
-            path = self.job_path / filename[1:]
-        else:
-            path = wd / filename
+        path = self._output_path(P["file"].strip())
         file_type = P["file type"]
 
         if file_type != "from extension":

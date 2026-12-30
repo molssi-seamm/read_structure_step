@@ -1,6 +1,13 @@
 =======
 History
 =======
+2026.12.29 -- Write Structure: job: file names
+    * ``job:NAME`` in Write Structure now writes the file at the top of the job, as in
+      the rest of SEAMM and as ``/NAME`` already did, for example to append the
+      structures of all the iterations of a loop to one file. It used to write a file
+      literally named "job:NAME" in the folder of each iteration. ``job://<n>/NAME``,
+      in another job, is an error.
+
 2026.12.20 -- job: references through SEAMM's shared code
     * A ``job:`` file name is now resolved by SEAMM itself, the one place for such
       references, rather than by code of this step's own. A file of another job
