@@ -4,6 +4,7 @@ Implementation of the reader for SDF files using OpenBabel
 
 import bz2
 import gzip
+import json
 from pathlib import Path
 import time
 import traceback
@@ -16,6 +17,136 @@ from ..registries import register_reader
 from ..registries import register_writer
 from ..registries import set_format_metadata
 from ...utils import parse_indices
+
+_SEAMM_STRUCTURAL_KEYS = frozenset(
+    {
+        "SEAMM|net charge|int|",
+        "SEAMM|spin multiplicity|int|",
+        "SEAMM|radical electrons|json|",
+        "SEAMM|XYZ|json|",
+        "SEAMM|cell|json|",
+        "SEAMM|system name|str|",
+        "SEAMM|configuration name|str|",
+    }
+)
+
+
+def _standard_property_metadata(name, standard_properties):
+    """Look up standard-property metadata for an SDF property name.
+
+    SEAMM properties often carry a code and model suffix, e.g.
+    ``dipole moment#MOPAC#PM6-ORG``, while ``molsystem`` registers standard
+    properties either by their bare name (``density``) or with ``#experiment``
+    (``dipole moment#experiment``). Match the exact name first, then fall back
+    to the base property name before the first ``#``.
+    """
+    data = standard_properties.get(name)
+    if data is None:
+        base = name.split("#", 1)[0]
+        data = standard_properties.get(base)
+        if data is None:
+            data = standard_properties.get(f"{base}#experiment")
+        if data is None:
+            for std_name, std_data in standard_properties.items():
+                if std_name.split("#", 1)[0] == base:
+                    data = std_data
+                    break
+    if data is None:
+        return None
+
+    description = data.get("Description", "")
+    if "{model}" in description:
+        parts = name.split("#")
+        if len(parts) >= 3 and parts[2]:
+            model = "#".join(parts[2:])
+            description = description.replace("{model}", model)
+        elif len(parts) == 2 and parts[1]:
+            description = description.replace("{model}", parts[1])
+        else:
+            description = description.replace("{model} ", "").replace("{model}", "")
+
+    return data["Type"], data.get("Units", ""), description
+
+
+def _value_matches_type(raw_value, expected_type):
+    """Return whether a raw SDF data string can be stored as ``expected_type``."""
+    if expected_type == "float":
+        try:
+            float(raw_value)
+            return True
+        except (TypeError, ValueError):
+            return False
+    if expected_type == "int":
+        try:
+            int(raw_value)
+            return True
+        except (TypeError, ValueError):
+            return False
+    if expected_type == "json":
+        try:
+            json.loads(raw_value)
+            return True
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
+def _register_standard_properties(ob_mol, configuration):
+    """Pre-register standard-property metadata (units, type, description) for
+    SDF data items that do not carry units themselves.
+
+    ``configuration.from_OBMol`` registers unknown properties with no units and
+    infers the type from the first record's value (which turns e.g. ``0`` into
+    ``int``). Registering known standard properties beforehand ensures code-
+    and model-qualified names such as ``dipole moment#MOPAC#PM6-ORG`` receive
+    their standard units, type, and description.
+    """
+    standard_properties = configuration.system_db.properties.standard_properties
+    properties = configuration.properties
+
+    for item in ob_mol.GetData():
+        key = item.GetAttribute()
+        if key.startswith("SEAMM|"):
+            if key in _SEAMM_STRUCTURAL_KEYS:
+                continue
+            parts = key[len("SEAMM|") :].rsplit("|", 2)
+            if len(parts) != 3:
+                continue
+            prop_name, prop_type, units = parts
+            if units.strip() != "" or properties.exists(prop_name):
+                continue
+            meta = _standard_property_metadata(prop_name, standard_properties)
+            if meta is None:
+                continue
+            std_type, std_units, std_description = meta
+            if std_type == prop_type and std_units:
+                properties.add(
+                    prop_name,
+                    _type=prop_type,
+                    units=std_units,
+                    description=std_description,
+                )
+        else:
+            if item.GetDataType() != openbabel.PairData or item.GetOrigin() in (
+                openbabel.perceived,
+                openbabel.local,
+            ):
+                continue
+            if properties.exists(key):
+                continue
+            meta = _standard_property_metadata(key, standard_properties)
+            if meta is None:
+                continue
+            std_type, std_units, std_description = meta
+            if not _value_matches_type(item.GetValue(), std_type):
+                continue
+            properties.add(
+                key,
+                _type=std_type,
+                units=std_units,
+                description=std_description,
+            )
+
 
 set_format_metadata(
     [".sd", ".sdf"],
@@ -242,6 +373,7 @@ def load_sdf(
                     configuration = system.create_configuration()
 
             try:
+                _register_standard_properties(obMol, configuration)
                 configuration.from_OBMol(obMol)
             except Exception as e:
                 n_errors += 1
