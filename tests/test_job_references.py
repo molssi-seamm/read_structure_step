@@ -9,6 +9,7 @@ import pytest
 import seamm
 
 from read_structure_step.read_structure import ReadStructure
+from read_structure_step.write_structure import WriteStructure
 
 
 class _Fake:
@@ -65,3 +66,26 @@ def test_errors(jobs):
         node._resolve_file("job://4/start.sdf")
     with pytest.raises(RuntimeError, match="Malformed"):
         node._resolve_file("job://x/start.sdf")
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("all.sdf", "3/iter_1/all.sdf"),
+        ("/all.sdf", "all.sdf"),
+        ("job:all.sdf", "all.sdf"),
+        ("JOB:all.sdf", "all.sdf"),
+        ("job:///data/all.sdf", "data/all.sdf"),
+    ],
+)
+def test_write_structure(jobs, name, expected):
+    """In a loop, job: is the top of the job, not a file named "job:..."."""
+    node, this, _ = jobs
+    node.directory = str(this / "3" / "iter_1" / "4")
+    assert WriteStructure._output_path(node, name) == this / expected
+
+
+def test_write_structure_not_in_another_job(jobs):
+    node, _, _ = jobs
+    with pytest.raises(ValueError, match="cannot write into another"):
+        WriteStructure._output_path(node, "job://1/all.sdf")

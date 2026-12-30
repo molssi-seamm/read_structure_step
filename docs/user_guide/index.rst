@@ -96,6 +96,16 @@ written, in the ``bibliography`` property; and a source whose entry has
 (``{estimate}``: ``estimate``). Without a bibliography every source counts as
 experimental.
 
+Where Write Structure puts its file
+-----------------------------------
+
+- A plain name, such as ``final.sdf``, is written beside the step's own folder. In a loop
+  that is the folder of the iteration, so each iteration has its own file.
+- ``job:final.sdf`` or ``/final.sdf`` is written at the top of the job. In a loop, use it
+  with **append** to collect the structures of all the iterations in one file.
+
+A step cannot write in another job, so ``job://<n>/final.sdf`` is an error.
+
 ..
    The following sections cover accessing and controlling this functionality.
 

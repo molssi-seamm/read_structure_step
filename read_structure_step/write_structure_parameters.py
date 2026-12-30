@@ -77,7 +77,12 @@ class WriteStructureParameters(seamm.Parameters):
             "enumeration": tuple(),
             "format_string": "s",
             "description": "File:",
-            "help_text": "The file to write.",
+            "help_text": (
+                "The file to write. A plain name is written beside this step's folder: "
+                "in a loop, in the folder of each iteration. 'job:name' or '/name' is "
+                "written at the top of the job, e.g. to append all the iterations' "
+                "structures to one file."
+            ),
         },
         "file type": {
             "default": "from extension",
