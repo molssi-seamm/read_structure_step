@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>read_structure_step.formats.extxyz.extxyz &#8212; SEAMM Read Structure Plug-in 2026.12.29 documentation</title>
+    <title>read_structure_step.formats.extxyz.extxyz &#8212; SEAMM Read Structure Plug-in 2027.1.1 documentation</title>
   
   
   
@@ -47,7 +47,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../../../../_static/documentation_options.js?v=3a68bb4a"></script>
+    <script src="../../../../_static/documentation_options.js?v=e01e2b10"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.29" />
+  <meta name="docsearch:version" content="2027.1.1" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -552,6 +552,36 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <span class="k">return</span> <span class="n">result</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_rotate_stress</span><span class="p">(</span><span class="n">stress</span><span class="p">,</span> <span class="n">rotation</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Turn a stress as the coordinates are turned.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    stress : [float]</span>
+<span class="sd">        The stress as 6 values in Voigt notation (xx, yy, zz, yz, xz, xy) or all 9.</span>
+<span class="sd">    rotation : numpy.ndarray</span>
+<span class="sd">        The 3x3 rotation for row vectors, from ``Cell.from_vectors``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    [float]</span>
+<span class="sd">        The stress in the same form.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">rotation</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="n">stress</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">stress</span><span class="p">)</span> <span class="o">==</span> <span class="mi">6</span><span class="p">:</span>
+        <span class="n">xx</span><span class="p">,</span> <span class="n">yy</span><span class="p">,</span> <span class="n">zz</span><span class="p">,</span> <span class="n">yz</span><span class="p">,</span> <span class="n">xz</span><span class="p">,</span> <span class="n">xy</span> <span class="o">=</span> <span class="n">stress</span>
+        <span class="n">S</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">xx</span><span class="p">,</span> <span class="n">xy</span><span class="p">,</span> <span class="n">xz</span><span class="p">],</span> <span class="p">[</span><span class="n">xy</span><span class="p">,</span> <span class="n">yy</span><span class="p">,</span> <span class="n">yz</span><span class="p">],</span> <span class="p">[</span><span class="n">xz</span><span class="p">,</span> <span class="n">yz</span><span class="p">,</span> <span class="n">zz</span><span class="p">]])</span>
+    <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">stress</span><span class="p">)</span> <span class="o">==</span> <span class="mi">9</span><span class="p">:</span>
+        <span class="n">S</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">stress</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The stress should have 6 or 9 values, not </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">stress</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">rotation</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">S</span> <span class="o">@</span> <span class="n">rotation</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">stress</span><span class="p">)</span> <span class="o">==</span> <span class="mi">9</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">S</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">S</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))]</span>
+
+
 <span class="nd">@register_reader</span><span class="p">(</span><span class="s2">".extxyz -- ASE style extended XYZ file"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_extxyz</span><span class="p">(</span>
     <span class="n">path</span><span class="p">,</span>
@@ -821,6 +851,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                     <span class="k">if</span> <span class="n">configuration</span><span class="o">.</span><span class="n">n_atoms</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                         <span class="n">configuration</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
 
+                    <span class="c1"># The rotation from the file's orientation to that of SEAMM's cell</span>
+                    <span class="n">rotation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
                     <span class="k">if</span> <span class="n">periodic</span><span class="p">:</span>
                         <span class="n">configuration</span><span class="o">.</span><span class="n">periodicity</span> <span class="o">=</span> <span class="mi">3</span>
                         <span class="k">if</span> <span class="s2">"Lattice"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">header</span><span class="p">:</span>
@@ -830,7 +862,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                             <span class="p">)</span>
                         <span class="n">tmp</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">header</span><span class="p">[</span><span class="s2">"Lattice"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">" "</span><span class="p">)]</span>
                         <span class="n">vectors</span> <span class="o">=</span> <span class="p">[</span><span class="n">tmp</span><span class="p">[</span><span class="n">i</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">3</span><span class="p">)]</span>
-                        <span class="n">configuration</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">from_vectors</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span>
+                        <span class="c1"># SEAMM's cell is always in the standard orientation, so the</span>
+                        <span class="c1"># positions, forces, etc. must be turned as the cell is.</span>
+                        <span class="n">rotation</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">from_vectors</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span>
 
                         <span class="c1"># Stresses?</span>
                         <span class="k">if</span> <span class="n">save_properties</span> <span class="ow">and</span> <span class="s2">"stress"</span> <span class="ow">in</span> <span class="n">header</span><span class="p">:</span>
@@ -849,12 +883,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                             <span class="n">units</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">units</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
                             <span class="n">factor</span> <span class="o">=</span> <span class="n">Q_</span><span class="p">(</span><span class="s2">"eV/Å^3"</span><span class="p">)</span><span class="o">.</span><span class="n">m_as</span><span class="p">(</span><span class="n">units</span><span class="p">)</span>
                             <span class="n">stress</span> <span class="o">=</span> <span class="p">[</span>
-                                <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">*</span> <span class="n">factor</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">header</span><span class="p">[</span><span class="s2">"stress"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">" "</span><span class="p">)</span>
+                                <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">*</span> <span class="n">factor</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">header</span><span class="p">[</span><span class="s2">"stress"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
                             <span class="p">]</span>
+                            <span class="n">stress</span> <span class="o">=</span> <span class="n">_rotate_stress</span><span class="p">(</span><span class="n">stress</span><span class="p">,</span> <span class="n">rotation</span><span class="p">)</span>
                             <span class="n">configuration</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="n">stress</span><span class="p">)</span>
 
                     <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">symbol</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"species"</span><span class="p">])</span>
-                    <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">set_coordinates</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"pos"</span><span class="p">],</span> <span class="n">fractionals</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                    <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">set_coordinates</span><span class="p">(</span>
+                        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"pos"</span><span class="p">])</span> <span class="o">@</span> <span class="n">rotation</span><span class="p">,</span> <span class="n">fractionals</span><span class="o">=</span><span class="kc">False</span>
+                    <span class="p">)</span>
                     <span class="c1"># Extended XYZ carries no connectivity, so perceive the bonds</span>
                     <span class="c1"># from the geometry if asked (molsystem &gt;= 2026.9.17).</span>
                     <span class="k">if</span> <span class="n">perceive_bonds</span> <span class="ow">and</span> <span class="n">configuration</span><span class="o">.</span><span class="n">bonds</span><span class="o">.</span><span class="n">n_bonds</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -873,13 +910,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                             <span class="n">n_unordered</span> <span class="o">+=</span> <span class="n">failed</span>
                     <span class="k">if</span> <span class="n">save_properties</span> <span class="ow">and</span> <span class="s2">"forces"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
                         <span class="n">factor</span> <span class="o">=</span> <span class="n">Q_</span><span class="p">(</span><span class="s2">"eV/Å"</span><span class="p">)</span><span class="o">.</span><span class="n">m_as</span><span class="p">(</span><span class="s2">"kJ/mol/Å"</span><span class="p">)</span>
-                        <span class="n">g</span> <span class="o">=</span> <span class="o">-</span><span class="n">factor</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"forces"</span><span class="p">])</span>
+                        <span class="n">g</span> <span class="o">=</span> <span class="o">-</span><span class="n">factor</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"forces"</span><span class="p">])</span> <span class="o">@</span> <span class="n">rotation</span>
                         <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">set_gradients</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">fractionals</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
                     <span class="k">if</span> <span class="n">save_properties</span> <span class="ow">and</span> <span class="s2">"velocities"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
                         <span class="c1"># Extended XYZ (ASE) velocities are in (eV/amu)^0.5, the</span>
                         <span class="c1"># inverse of what the writer converts to</span>
                         <span class="n">factor</span> <span class="o">=</span> <span class="n">Q_</span><span class="p">(</span><span class="s2">"eV^0.5/amu^0.5"</span><span class="p">)</span><span class="o">.</span><span class="n">m_as</span><span class="p">(</span><span class="s2">"Å/fs"</span><span class="p">)</span>
-                        <span class="n">velocities</span> <span class="o">=</span> <span class="n">factor</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"velocities"</span><span class="p">])</span>
+                        <span class="n">velocities</span> <span class="o">=</span> <span class="n">factor</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"velocities"</span><span class="p">])</span> <span class="o">@</span> <span class="n">rotation</span>
                         <span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">set_velocities</span><span class="p">(</span>
                             <span class="n">velocities</span><span class="p">,</span> <span class="n">fractionals</span><span class="o">=</span><span class="kc">False</span>
                         <span class="p">)</span>

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>History &#8212; SEAMM Read Structure Plug-in 2026.12.29 documentation</title>
+    <title>History &#8212; SEAMM Read Structure Plug-in 2027.1.1 documentation</title>
   
   
   
@@ -48,7 +48,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="_static/documentation_options.js?v=3a68bb4a"></script>
+    <script src="_static/documentation_options.js?v=e01e2b10"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -63,7 +63,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.29" />
+  <meta name="docsearch:version" content="2027.1.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -507,6 +507,16 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <section id="history">
 <h1>History<a class="headerlink" href="#history" title="Link to this heading">#</a></h1>
 <dl class="simple">
+<dt>2027.1.1 – Bugfix: extended XYZ crystals whose cell is turned</dt><dd><ul class="simple">
+<li><p>SEAMM keeps cells in a standard orientation: a along x, and b in the xy plane. For
+a crystal in an extended XYZ file whose lattice vectors were in any other
+orientation, the atoms were left as they were in the file, so they did not fit the
+cell, and the structure was wrong without any message. They are now turned with
+the cell, and so are the forces, velocities and stress.</p></li>
+<li><p>Files with the cell in the standard orientation, which includes all those that
+SEAMM writes, were and are read correctly, as were crystals in CIF files.</p></li>
+</ul>
+</dd>
 <dt>2026.12.29 – Write Structure: job: file names</dt><dd><ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">job:NAME</span></code> in Write Structure now writes the file at the top of the job, as in
 the rest of SEAMM and as <code class="docutils literal notranslate"><span class="pre">/NAME</span></code> already did, for example to append the
