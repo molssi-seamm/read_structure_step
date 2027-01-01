@@ -63,6 +63,36 @@ def check_format(path):
     return result
 
 
+def _rotate_stress(stress, rotation):
+    """Turn a stress as the coordinates are turned.
+
+    Parameters
+    ----------
+    stress : [float]
+        The stress as 6 values in Voigt notation (xx, yy, zz, yz, xz, xy) or all 9.
+    rotation : numpy.ndarray
+        The 3x3 rotation for row vectors, from ``Cell.from_vectors``.
+
+    Returns
+    -------
+    [float]
+        The stress in the same form.
+    """
+    if np.array_equal(rotation, np.eye(3)):
+        return stress
+    if len(stress) == 6:
+        xx, yy, zz, yz, xz, xy = stress
+        S = np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]])
+    elif len(stress) == 9:
+        S = np.array(stress).reshape(3, 3)
+    else:
+        raise ValueError(f"The stress should have 6 or 9 values, not {len(stress)}.")
+    S = rotation.T @ S @ rotation
+    if len(stress) == 9:
+        return S.ravel().tolist()
+    return [float(S[i, j]) for i, j in ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))]
+
+
 @register_reader(".extxyz -- ASE style extended XYZ file")
 def load_extxyz(
     path,
@@ -332,6 +362,8 @@ def load_extxyz(
                     if configuration.n_atoms > 0:
                         configuration.clear()
 
+                    # The rotation from the file's orientation to that of SEAMM's cell
+                    rotation = np.eye(3)
                     if periodic:
                         configuration.periodicity = 3
                         if "Lattice" not in header:
@@ -341,7 +373,9 @@ def load_extxyz(
                             )
                         tmp = [float(v) for v in header["Lattice"].split(" ")]
                         vectors = [tmp[i : i + 3] for i in range(0, 9, 3)]
-                        configuration.cell.from_vectors(vectors)
+                        # SEAMM's cell is always in the standard orientation, so the
+                        # positions, forces, etc. must be turned as the cell is.
+                        rotation = configuration.cell.from_vectors(vectors)
 
                         # Stresses?
                         if save_properties and "stress" in header:
@@ -360,12 +394,15 @@ def load_extxyz(
                             units = configuration.properties.units(prop)
                             factor = Q_("eV/Å^3").m_as(units)
                             stress = [
-                                float(v) * factor for v in header["stress"].split(" ")
+                                float(v) * factor for v in header["stress"].split()
                             ]
+                            stress = _rotate_stress(stress, rotation)
                             configuration.properties.put(prop, stress)
 
                     configuration.atoms.append(symbol=data["species"])
-                    configuration.atoms.set_coordinates(data["pos"], fractionals=False)
+                    configuration.atoms.set_coordinates(
+                        np.array(data["pos"]) @ rotation, fractionals=False
+                    )
                     # Extended XYZ carries no connectivity, so perceive the bonds
                     # from the geometry if asked (molsystem >= 2026.9.17).
                     if perceive_bonds and configuration.bonds.n_bonds == 0:
@@ -384,13 +421,13 @@ def load_extxyz(
                             n_unordered += failed
                     if save_properties and "forces" in data:
                         factor = Q_("eV/Å").m_as("kJ/mol/Å")
-                        g = -factor * np.array(data["forces"])
+                        g = -factor * np.array(data["forces"]) @ rotation
                         configuration.atoms.set_gradients(g, fractionals=False)
                     if save_properties and "velocities" in data:
                         # Extended XYZ (ASE) velocities are in (eV/amu)^0.5, the
                         # inverse of what the writer converts to
                         factor = Q_("eV^0.5/amu^0.5").m_as("Å/fs")
-                        velocities = factor * np.array(data["velocities"])
+                        velocities = factor * np.array(data["velocities"]) @ rotation
                         configuration.atoms.set_velocities(
                             velocities, fractionals=False
                         )

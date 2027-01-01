@@ -1,2 +1,2 @@
-molsystem>=2026.12.16
+molsystem>=2027.1.1
 seamm>=2026.12.20

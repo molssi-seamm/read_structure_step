@@ -1,6 +1,15 @@
 =======
 History
 =======
+2027.1.1 -- Bugfix: extended XYZ crystals whose cell is turned
+    * SEAMM keeps cells in a standard orientation: a along x, and b in the xy plane. For
+      a crystal in an extended XYZ file whose lattice vectors were in any other
+      orientation, the atoms were left as they were in the file, so they did not fit the
+      cell, and the structure was wrong without any message. They are now turned with
+      the cell, and so are the forces, velocities and stress.
+    * Files with the cell in the standard orientation, which includes all those that
+      SEAMM writes, were and are read correctly, as were crystals in CIF files.
+
 2026.12.29 -- Write Structure: job: file names
     * ``job:NAME`` in Write Structure now writes the file at the top of the job, as in
       the rest of SEAMM and as ``/NAME`` already did, for example to append the
