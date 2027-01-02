@@ -632,6 +632,20 @@ def _reference(configuration, model, kinds):
     return properties.reference(model=model, energy="")
 
 
+def _vector_property(configuration, key, natoms):
+    """An extxyz R:3 property needs one three-vector per atom."""
+    data = configuration.properties.get(key)[key]["value"]
+    expected = (natoms, 3)
+    message = f"{configuration.name}: expected {key} to have shape {expected}"
+    try:
+        vectors = np.asarray(data)
+    except ValueError as exc:
+        raise ValueError(message) from exc
+    if vectors.shape != expected:
+        raise ValueError(f"{message}, got {vectors.shape}")
+    return vectors
+
+
 def quoted(value):
     """A value for the comment line of an extended XYZ file: in double quotes, with
     any backslash or double quote in it escaped, so that a value with spaces, '=' or
@@ -839,12 +853,10 @@ def write_extxyz(
                 factor = Q_("kJ/mol/Å").m_as("eV/Å")
                 forces = (-gradients * factor).tolist()
             else:
-                gradients = configuration.properties.get(have_gradients)[
-                    have_gradients
-                ]["value"]
+                gradients = _vector_property(configuration, have_gradients, natoms)
                 units = configuration.properties.units(have_gradients)
                 factor = Q_(units).m_as("eV/Å")
-                forces = (-np.array(gradients) * factor).tolist()
+                forces = (-gradients * factor).tolist()
 
             if have_velocities == "no":
                 velocities = [[0.0] * 3 for _ in range(natoms)]
@@ -855,12 +867,10 @@ def write_extxyz(
                 factor = Q_("Å/fs").m_as("eV^0.5/amu^0.5")
                 velocities = (velocities * factor).tolist()
             else:
-                velocities = configuration.properties.get(have_velocities)[
-                    have_velocities
-                ]["value"]
+                velocities = _vector_property(configuration, have_velocities, natoms)
                 units = configuration.properties.units(have_velocities)
                 factor = Q_(units).m_as("eV^0.5/amu^0.5")
-                velocities = (np.array(velocities) * factor).tolist()
+                velocities = (velocities * factor).tolist()
 
             if have_charges:
                 charges = list(configuration.atoms["charge"])
@@ -868,7 +878,7 @@ def write_extxyz(
                 charges = [0.0] * natoms
 
             for symbol, xyz, force, velocity, charge in zip(
-                symbols, xyzs, forces, velocities, charges
+                symbols, xyzs, forces, velocities, charges, strict=True
             ):
                 line = f"{symbol:<2} "
                 line += " ".join([f"{v:14.8f}" for v in xyz])
